@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -33,9 +34,11 @@ public class User {
     @Builder.Default
     private Role role = Role.MEMBER;
 
+
+    // ← Changed from @Data to @Getter @Setter to avoid Lombok conflict
     @Column(name = "is_verified", nullable = false)
     @Builder.Default
-    private boolean isVerified = false;
+    private Boolean verified = Boolean.FALSE;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default

@@ -39,4 +39,5 @@ public class Book {
     @Column(name = "added_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime addedAt = LocalDateTime.now();
+
 }

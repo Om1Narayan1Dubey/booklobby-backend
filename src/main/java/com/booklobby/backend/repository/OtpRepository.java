@@ -11,7 +11,8 @@ import java.util.Optional;
 @Repository
 public interface OtpRepository extends JpaRepository<OtpRecord, Long> {
 
-    Optional<OtpRecord> findTopByEmailAndIsUsedFalseOrderByExpiresAtDesc(String email);
+    // ← changed IsUsed to UsedFalse matches field name 'used'
+    Optional<OtpRecord> findTopByEmailAndUsedFalseOrderByExpiresAtDesc(String email);
 
     @Modifying
     @Transactional

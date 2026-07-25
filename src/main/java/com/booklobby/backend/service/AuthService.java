@@ -1,5 +1,7 @@
 package com.booklobby.backend.service;
 
+
+import java.util.List;
 import com.booklobby.backend.dto.*;
 import com.booklobby.backend.model.User;
 import com.booklobby.backend.repository.UserRepository;
@@ -7,6 +9,9 @@ import com.booklobby.backend.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -31,17 +36,15 @@ public class AuthService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .mobile(request.getMobile())
                 .role(User.Role.MEMBER)
-                .isVerified(false)
+                .verified(Boolean.FALSE)
                 .build();
 
         userRepository.save(user);
-        otpService.sendOtp(user.getEmail());
 
         return AuthResponse.builder()
                 .email(user.getEmail())
                 .username(user.getUsername())
-                .message("Registration successful! A verification code has been sent to "
-                        + user.getEmail())
+                .message("Registration successful!")
                 .build();
     }
 
@@ -55,7 +58,8 @@ public class AuthService {
             throw new RuntimeException("Incorrect password. Please try again.");
         }
 
-        if (!user.isVerified()) {
+        // ← Boolean.TRUE.equals() is safer than .isVerified()
+        if (!Boolean.TRUE.equals(user.getVerified())) {
             throw new RuntimeException("Please verify your email before logging in.");
         }
 
@@ -69,14 +73,15 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional
     public AuthResponse verifyOtp(String email, String code) {
         otpService.verifyOtp(email, code);
 
+        // Direct SQL update
+        userRepository.verifyUserByEmail(email);
+
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found."));
-
-        user.setVerified(true);
-        userRepository.save(user);
 
         return AuthResponse.builder()
                 .token(jwtUtil.generateToken(email))
@@ -98,8 +103,46 @@ public class AuthService {
                 .email(user.getEmail())
                 .mobile(user.getMobile())
                 .role(user.getRole().name())
-                .verified(user.isVerified())
+                .verified(Boolean.TRUE.equals(user.getVerified()))
                 .createdAt(user.getCreatedAt())
                 .build();
+    }
+
+    public void deleteUnverifiedUser(String email) {
+        userRepository.findByEmail(email).ifPresent(user -> {
+            if (!Boolean.TRUE.equals(user.getVerified())) {
+                userRepository.delete(user);
+            }
+        });
+    }
+
+    public void updateUserRole(Long userId, String role) {
+        // Validate role
+        if (!role.equals("MEMBER") &&
+                !role.equals("LIBRARIAN") &&
+                !role.equals("ADMIN")) {
+            throw new RuntimeException("Invalid role.");
+        }
+        userRepository.updateUserRole(userId, role);
+    }
+
+
+    public List<UserProfileResponse> getAllUsers(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+
+        // 2. Pass it to the repository and extract just the content for this page
+        return userRepository.findAll(pageable)
+                .getContent()
+                .stream()
+                .map(user -> UserProfileResponse.builder()
+                        .id(user.getId())
+                        .username(user.getUsername())
+                        .email(user.getEmail())
+                        .mobile(user.getMobile())
+                        .role(user.getRole().name())
+                        .verified(Boolean.TRUE.equals(user.getVerified()))
+                        .createdAt(user.getCreatedAt())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
     }
 }

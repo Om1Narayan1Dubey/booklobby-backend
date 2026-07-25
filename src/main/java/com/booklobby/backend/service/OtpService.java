@@ -33,7 +33,7 @@ public class OtpService {
                 .email(email)
                 .otpCode(otp)
                 .expiresAt(LocalDateTime.now().plusMinutes(otpExpiryMinutes))
-                .isUsed(false)
+                .used(Boolean.FALSE)        // ← Boolean.FALSE
                 .build());
 
         SimpleMailMessage message = new SimpleMailMessage();
@@ -45,16 +45,15 @@ public class OtpService {
                         "Your Book Lobby verification code is:\n\n" +
                         "        " + otp + "\n\n" +
                         "This code expires in " + otpExpiryMinutes + " minutes.\n\n" +
-                        "If you did not request this, please ignore this email.\n\n" +
                         "— The Book Lobby Team"
         );
         mailSender.send(message);
     }
 
     @Transactional
-    public boolean verifyOtp(String email, String code) {
+    public void verifyOtp(String email, String code) {
         OtpRecord record = otpRepository
-                .findTopByEmailAndIsUsedFalseOrderByExpiresAtDesc(email)
+                .findTopByEmailAndUsedFalseOrderByExpiresAtDesc(email)
                 .orElseThrow(() ->
                         new RuntimeException("No OTP found. Please request a new one.")
                 );
@@ -67,8 +66,8 @@ public class OtpService {
             throw new RuntimeException("Incorrect OTP. Please try again.");
         }
 
-        record.setUsed(true);
+        record.setUsed(Boolean.TRUE);       // ← Boolean.TRUE
         otpRepository.save(record);
-        return true;
+
     }
 }
