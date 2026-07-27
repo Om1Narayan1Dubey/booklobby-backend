@@ -169,6 +169,35 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("message", "Role updated successfully"));
     }
 
+    @GetMapping("/books")
+    public ResponseEntity<List<Map<String, Object>>> getAllBooks(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String search) {
+
+        int offset = page * size;
+        List<Map<String, Object>> books;
+
+        if (search != null && !search.trim().isEmpty()) {
+            String searchParam = "%" + search.trim() + "%";
+            String sql = "SELECT id, title, author, isbn, category, total_copies, available_copies, " +
+                    "DATE_FORMAT(added_at, '%d/%m/%Y') as added_date " +
+                    "FROM books " +
+                    "WHERE title LIKE ? OR author LIKE ? OR isbn LIKE ? " +
+                    "ORDER BY added_at DESC LIMIT ? OFFSET ?";
+
+            books = jdbcTemplate.queryForList(sql, searchParam, searchParam, searchParam, size, offset);
+        } else {
+            // If the search is empty, just grab the normal paginated list
+            String sql = "SELECT id, title, author, isbn, category, total_copies, available_copies, " +
+                    "DATE_FORMAT(added_at, '%d/%m/%Y') as added_date " +
+                    "FROM books ORDER BY added_at DESC LIMIT ? OFFSET ?";
+
+            books = jdbcTemplate.queryForList(sql, size, offset);
+        }
+
+        return ResponseEntity.ok(books);
+    }
 
     @PostMapping("/books/add")
     public ResponseEntity<?> addBook(@RequestBody AddBookRequest request) {
