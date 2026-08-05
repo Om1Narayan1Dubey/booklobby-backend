@@ -1,6 +1,5 @@
 package com.booklobby.backend.service;
 
-
 import java.util.List;
 import com.booklobby.backend.dto.*;
 import com.booklobby.backend.model.User;
@@ -58,13 +57,18 @@ public class AuthService {
             throw new RuntimeException("Incorrect password. Please try again.");
         }
 
-        // ← Boolean.TRUE.equals() is safer than .isVerified()
         if (!Boolean.TRUE.equals(user.getVerified())) {
             throw new RuntimeException("Please verify your email before logging in.");
         }
 
+        String jwtToken = jwtUtil.generateToken(user.getEmail());
+
+        user.setCurrentToken(jwtToken);
+        userRepository.save(user);
+        // ───────────────────────
+
         return AuthResponse.builder()
-                .token(jwtUtil.generateToken(user.getEmail()))
+                .token(jwtToken) // Pass the variable here
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .role(user.getRole().name())
@@ -83,8 +87,15 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found."));
 
+        // ── STEP 3 ADDED HERE AS WELL ──
+        // Because OTP acts as a login, we must track this token too!
+        String jwtToken = jwtUtil.generateToken(email);
+        user.setCurrentToken(jwtToken);
+        userRepository.save(user);
+        // ───────────────────────────────
+
         return AuthResponse.builder()
-                .token(jwtUtil.generateToken(email))
+                .token(jwtToken) // Pass the variable here
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .role(user.getRole().name())

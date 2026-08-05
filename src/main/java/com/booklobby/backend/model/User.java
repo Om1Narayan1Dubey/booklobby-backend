@@ -34,9 +34,10 @@ public class User {
     @Builder.Default
     private Role role = Role.MEMBER;
 
+    @Column(name = "current_token", length = 512)
+    private String currentToken;
 
-    // ← Changed from @Data to @Getter @Setter to avoid Lombok conflict
-    @Column(name = "is_verified", nullable = false)
+     @Column(name = "is_verified", nullable = false)
     @Builder.Default
     private Boolean verified = Boolean.FALSE;
 

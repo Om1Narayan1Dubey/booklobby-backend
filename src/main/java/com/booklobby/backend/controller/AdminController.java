@@ -24,7 +24,6 @@ public class AdminController {
     @Autowired
     private BookService bookService;
 
-    // ── DASHBOARD & REPORTS ──
 
     @GetMapping("/dashboard")
     public ResponseEntity<DashboardStatsResponse> getDashboardStats() {
@@ -188,7 +187,6 @@ public class AdminController {
 
             books = jdbcTemplate.queryForList(sql, searchParam, searchParam, searchParam, size, offset);
         } else {
-            // If the search is empty, just grab the normal paginated list
             String sql = "SELECT id, title, author, isbn, category, total_copies, available_copies, " +
                     "DATE_FORMAT(added_at, '%d/%m/%Y') as added_date " +
                     "FROM books ORDER BY added_at DESC LIMIT ? OFFSET ?";

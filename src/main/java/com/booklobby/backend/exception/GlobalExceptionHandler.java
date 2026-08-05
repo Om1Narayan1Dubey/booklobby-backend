@@ -25,6 +25,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(errors);
     }
 
+    // 1. We tell Spring Boot to listen specifically for our new Custom Exception
+    @ExceptionHandler(UserAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleUserExists(
+            UserAlreadyExistsException ex) {
+
+        Map<String, String> error = new HashMap<>();
+        // 2. We package the customer-facing message under the "error" key
+        // (This perfectly matches the Flutter code we wrote earlier!)
+        error.put("error", ex.getMessage());
+
+        // 3. We return a 409 CONFLICT status, which is the industry standard
+        // HTTP code for "This item already exists in the database"
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<Map<String, String>> handleRuntimeException(
             RuntimeException ex) {

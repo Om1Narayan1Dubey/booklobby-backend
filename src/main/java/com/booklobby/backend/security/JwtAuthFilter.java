@@ -12,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.lang.NonNull;
 
 import java.io.IOException;
 import java.util.List;
@@ -24,10 +25,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final UserRepository userRepository;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain)
+    protected void doFilterInternal(
+            @NonNull HttpServletRequest request,
+            @NonNull HttpServletResponse response,
+            @NonNull FilterChain filterChain)
             throws ServletException, IOException {
+
+         String path = request.getServletPath();
+        if (path.contains("/api/auth/login") ||
+                path.contains("/api/auth/register") ||
+                path.contains("/api/auth/send-otp") ||
+                path.contains("/api/auth/verify-otp")) {
+
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         final String authHeader = request.getHeader("Authorization");
 
@@ -48,7 +60,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (email != null &&
                 SecurityContextHolder.getContext().getAuthentication() == null) {
 
-            userRepository.findByEmail(email).ifPresent(user -> {
+            var userOptional = userRepository.findByEmail(email);
+
+            if (userOptional.isPresent()) {
+                var user = userOptional.get();
+
+                if (!token.equals(user.getCurrentToken())) {
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session expired. You logged in from another device.");
+                    return;
+                }
+                // ─────────────────────────────────────
+
                 var authority = new SimpleGrantedAuthority(
                         "ROLE_" + user.getRole().name()
                 );
@@ -59,7 +81,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         new WebAuthenticationDetailsSource().buildDetails(request)
                 );
                 SecurityContextHolder.getContext().setAuthentication(authToken);
-            });
+            }
         }
 
         filterChain.doFilter(request, response);
