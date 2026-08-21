@@ -46,7 +46,8 @@ public class SecurityConfig {
                                 "/api/auth/send-otp",
                                 "/api/auth/verify-otp",
                                 "/api/health",
-                                "/api/auth/delete-unverified"
+                                "/api/auth/delete-unverified",
+                                "/api/auth/reset-password"
                         ).permitAll()
                         .requestMatchers("/api/auth/users/**").hasRole("ADMIN")
                         .requestMatchers(

@@ -15,4 +15,6 @@ public class OtpRequest {
     private String email;
 
     private String otpCode;
+
+    private String purpose = "VERIFY";
 }

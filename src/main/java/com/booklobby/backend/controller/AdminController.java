@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
+import com.booklobby.backend.exception.UserAlreadyExistsException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -146,11 +147,26 @@ public class AdminController {
 
     @PostMapping("/members")
     public ResponseEntity<Map<String, String>> addMember(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email");
+        String username = payload.get("username");
+
+        Integer emailCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
+        if (emailCount != null && emailCount > 0) {
+            throw new UserAlreadyExistsException("This email is already registered.");
+        }
+
+        Integer usernameCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE username = ?", Integer.class, username);
+        if (usernameCount != null && usernameCount > 0) {
+            throw new UserAlreadyExistsException("This username is already taken.");
+        }
+
         String rawPassword = payload.get("password");
         String hashedPassword = org.springframework.security.crypto.bcrypt.BCrypt.hashpw(rawPassword, org.springframework.security.crypto.bcrypt.BCrypt.gensalt());
 
         String sql = "INSERT INTO users (username, email, password, role, is_verified, created_at) VALUES (?, ?, ?, ?, 0, NOW())";
-        jdbcTemplate.update(sql, payload.get("username"), payload.get("email"), hashedPassword, payload.get("role"));
+        jdbcTemplate.update(sql, username, email, hashedPassword, payload.get("role"));
 
         return ResponseEntity.ok(Map.of("message", "User created successfully"));
     }

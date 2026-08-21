@@ -28,6 +28,16 @@ public class AuthController {
         return ResponseEntity.ok(authService.register(request));
     }
 
+    // POST /api/auth/reset-password
+    @PostMapping("/reset-password")
+    public ResponseEntity<AuthResponse> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request) {
+
+        authService.resetPassword(request);
+
+        return ResponseEntity.ok(new AuthResponse("Password reset successfully."));
+    }
+
     // POST /api/auth/login
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
@@ -37,12 +47,9 @@ public class AuthController {
 
     // POST /api/auth/send-otp
     @PostMapping("/send-otp")
-    public ResponseEntity<AuthResponse> sendOtp(
-            @Valid @RequestBody OtpRequest request) {
-        otpService.sendOtp(request.getEmail());
-        return ResponseEntity.ok(
-                new AuthResponse("OTP sent to " + request.getEmail())
-        );
+    public ResponseEntity<AuthResponse> sendOtp(@Valid @RequestBody OtpRequest request) {
+        otpService.sendOtp(request.getEmail(), request.getPurpose());
+        return ResponseEntity.ok(new AuthResponse("OTP sent to " + request.getEmail()));
     }
 
     // POST /api/auth/verify-otp

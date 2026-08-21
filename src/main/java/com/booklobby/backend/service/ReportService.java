@@ -20,67 +20,56 @@ public class ReportService {
     @Autowired
     private IssueRecordRepository issueRepository;
 
-    public long countTodayIssues() {
-        return issueRepository.countTodayIssues();
+    public long countIssuesByDate(LocalDate date) {
+        return issueRepository.countIssuesByDate(date);
     }
 
-    public long countTodayReturns() {
-        return issueRepository.countTodayReturns();
+    public long countReturnsByDate(LocalDate date) {
+        return issueRepository.countReturnsByDate(date);
     }
 
-    public List<Map<String, Object>> getTodayLogs() {
-        List<IssueRecord> todayRecords = issueRepository.findTodaysActivity();
+    public List<Map<String, Object>> getActivityLogsByDate(LocalDate targetDate) {
+
+        List<IssueRecord> records = issueRepository.findActivityByDate(targetDate);
         List<Map<String, Object>> logs = new ArrayList<>();
 
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("hh:mm a");
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
-        LocalDate today = LocalDate.now();
-
-        for (IssueRecord tx : todayRecords) {
-
+        for (IssueRecord tx : records) {
             String email = (tx.getUser() != null) ? tx.getUser().getEmail() : "N/A";
             String contact = (tx.getUser() != null) ? tx.getUser().getMobile() : "N/A";
-
             String memberName = (tx.getUser() != null) ? tx.getUser().getUsername() : "Unknown";
             String bookTitle = (tx.getBook() != null) ? tx.getBook().getTitle() : "Unknown";
 
-            if (tx.getIssuedAt() != null && tx.getIssuedAt().toLocalDate().equals(today)) {
+            if (tx.getIssuedAt() != null && tx.getIssuedAt().toLocalDate().equals(targetDate)) {
                 Map<String, Object> issueLog = new HashMap<>();
                 issueLog.put("action", "ISSUED");
                 issueLog.put("book_title", bookTitle);
                 issueLog.put("member_name", memberName);
                 issueLog.put("time", tx.getIssuedAt().format(timeFormatter));
-
                 issueLog.put("email", email);
                 issueLog.put("contact", contact);
                 issueLog.put("issued_date", tx.getIssuedAt().format(dateFormatter));
                 issueLog.put("returned_date", tx.getReturnedAt() != null ? tx.getReturnedAt().format(dateFormatter) : "Pending");
                 issueLog.put("fine", tx.getFineAmount() != null ? tx.getFineAmount() : 0);
-
                 logs.add(issueLog);
             }
 
-            if (tx.getReturnedAt() != null && tx.getReturnedAt().toLocalDate().equals(today)) {
+            if (tx.getReturnedAt() != null && tx.getReturnedAt().toLocalDate().equals(targetDate)) {
                 Map<String, Object> returnLog = new HashMap<>();
                 returnLog.put("action", "RETURNED");
                 returnLog.put("book_title", bookTitle);
                 returnLog.put("member_name", memberName);
                 returnLog.put("time", tx.getReturnedAt().format(timeFormatter));
-
                 returnLog.put("email", email);
                 returnLog.put("contact", contact);
                 returnLog.put("issued_date", tx.getIssuedAt() != null ? tx.getIssuedAt().format(dateFormatter) : "N/A");
                 returnLog.put("returned_date", tx.getReturnedAt().format(dateFormatter));
                 returnLog.put("fine", tx.getFineAmount() != null ? tx.getFineAmount() : 0);
-
-                if (tx.getFineAmount() != null && tx.getFineAmount() > 0) {
-                    returnLog.put("fine", tx.getFineAmount());
-                }
                 logs.add(returnLog);
             }
         }
-
         return logs;
     }
 

@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/reports")
@@ -24,22 +25,26 @@ public class ReportController {
     @Autowired
     private ReportService reportService;
 
-    // ── GET DAILY ACTIVITY DASHBOARD DATA ──
+
     @GetMapping("/daily-activity")
-    public ResponseEntity<Map<String, Object>> getDailyActivity() {
+    public ResponseEntity<Map<String, Object>> getDailyActivity(
+            @RequestParam(required = false) String date) {
         try {
+            LocalDate filterDate = (date != null && !date.isEmpty())
+                    ? LocalDate.parse(date)
+                    : LocalDate.now();
+
             Map<String, Object> response = new HashMap<>();
 
-            long todayIssues = reportService.countTodayIssues();
-            long todayReturns = reportService.countTodayReturns();
-            List<Map<String, Object>> logs = reportService.getTodayLogs();
+            long todayIssues = reportService.countIssuesByDate(filterDate);
+            long todayReturns = reportService.countReturnsByDate(filterDate);
+            List<Map<String, Object>> logs = reportService.getActivityLogsByDate(filterDate);
 
             response.put("todayIssues", todayIssues);
             response.put("todayReturns", todayReturns);
             response.put("logs", logs);
 
             return ResponseEntity.ok(response);
-
         } catch (Exception e) {
             logger.error("Failed to fetch daily activity dashboard data", e);
             return ResponseEntity.internalServerError().build();
@@ -51,7 +56,6 @@ public class ReportController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         try {
-            // Pass the parameters to the service
             List<Map<String, Object>> history = reportService.getGlobalBorrowHistory(page, size);
             return ResponseEntity.ok(history);
         } catch (Exception e) {

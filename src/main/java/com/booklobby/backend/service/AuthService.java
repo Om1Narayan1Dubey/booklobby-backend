@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import com.booklobby.backend.exception.UserAlreadyExistsException;
 
 @Service
 @RequiredArgsConstructor
@@ -23,10 +24,11 @@ public class AuthService {
 
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("An account with this email already exists.");
+            throw new UserAlreadyExistsException("An account with this email already exists.");
         }
+
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new RuntimeException("This username is already taken.");
+            throw new UserAlreadyExistsException("This username is already taken.");
         }
 
         User user = User.builder()
@@ -137,6 +139,15 @@ public class AuthService {
         userRepository.updateUserRole(userId, role);
     }
 
+    public void resetPassword(ResetPasswordRequest request) {
+        verifyOtp(request.getEmail(), request.getOtpCode());
+
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+    }
 
     public List<UserProfileResponse> getAllUsers(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
