@@ -36,7 +36,7 @@ public class AuthService {
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .mobile(request.getMobile())
-                .role(User.Role.MEMBER)
+                .role(User.Role.LIBRARIAN)
                 .verified(Boolean.FALSE)
                 .build();
 
@@ -67,10 +67,10 @@ public class AuthService {
 
         user.setCurrentToken(jwtToken);
         userRepository.save(user);
-        // ───────────────────────
+        
 
         return AuthResponse.builder()
-                .token(jwtToken) // Pass the variable here
+                .token(jwtToken) 
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .role(user.getRole().name())
@@ -83,21 +83,21 @@ public class AuthService {
     public AuthResponse verifyOtp(String email, String code) {
         otpService.verifyOtp(email, code);
 
-        // Direct SQL update
+        
         userRepository.verifyUserByEmail(email);
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found."));
 
-        // ── STEP 3 ADDED HERE AS WELL ──
-        // Because OTP acts as a login, we must track this token too!
+        
+        
         String jwtToken = jwtUtil.generateToken(email);
         user.setCurrentToken(jwtToken);
         userRepository.save(user);
-        // ───────────────────────────────
+        
 
         return AuthResponse.builder()
-                .token(jwtToken) // Pass the variable here
+                .token(jwtToken) 
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .role(user.getRole().name())
@@ -130,7 +130,7 @@ public class AuthService {
     }
 
     public void updateUserRole(Long userId, String role) {
-        // Validate role
+        
         if (!role.equals("MEMBER") &&
                 !role.equals("LIBRARIAN") &&
                 !role.equals("ADMIN")) {
@@ -152,7 +152,7 @@ public class AuthService {
     public List<UserProfileResponse> getAllUsers(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
 
-        // 2. Pass it to the repository and extract just the content for this page
+        
         return userRepository.findAll(pageable)
                 .getContent()
                 .stream()
